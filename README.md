@@ -156,13 +156,13 @@ A hardened local web workbench (`127.0.0.1`) that inspects downloaded files and 
   <img src="https://raw.githubusercontent.com/erkinavcii/wsb-triage/main/static/screenshot.png?v=2" alt="SafeBox analysis result with verdict score, red findings and tabbed results" width="85%" />
 </p>
 
-*   **Static PE, Installer Unpacking & YARA:** SHA-256 + Authenticode verification, PE entropy & suspicious import heuristics, infostealer/C2 matching, recursive 7-Zip extraction, safe **NSIS / MSI / CAB / SFX** installer unpacking, and built-in **YARA** scanning (`yara-python` + fallback engine).
-*   **Family & C2 Config Extraction:** **CAPE parsers** (66 families) run in an isolated process on the riskiest files, on files the sample drops, and on PE images carved from **YARA-scanned memory dumps**; extracted C2 addresses flow into the verdict and IOCs.
+*   **Static PE, Installer Unpacking & YARA:** SHA-256 + Authenticode verification, PE entropy & suspicious import heuristics, infostealer/C2 matching, recursive 7-Zip extraction, safe **NSIS / MSI / CAB / SFX** installer unpacking, built-in **YARA** scanning (`yara-python` + fallback engine), and Mandiant **capa** capabilities + **FLOSS** decoded strings (hash-pinned, size-capped, killed with the app via a Job Object).
+*   **Family & C2 Config Extraction:** **CAPE parsers** (66 families) run in an isolated process on the riskiest files, on files the sample drops, and on PE images carved from **YARA-scanned memory dumps** (Windows DLL code left out and a clean `explorer.exe` dumped as a per-run baseline, so environment strings are not mistaken for the sample); extracted C2 addresses flow into the verdict and IOCs.
 *   **Multi-Source Hash Threat Intel:** Quota-aware **VirusTotal v3** lookups/uploads with automatic **MalwareBazaar & Hybrid Analysis** hash-only enrichment fallback when VT has no key or hits rate limits.
-*   **Hardened Windows Sandbox & Attribution:** Read-only mounts (`vGPU`/clipboard/audio/printer/camera disabled) with an internal LAN-blocking firewall checked every 5 s, optional scoped fake cursor/UIA clicks, honeyfiles, `pktmon` capture (`.pcapng`), and `tshark`-correlated process-to-network attribution. Optional **mitmproxy HTTPS decryption**, an offline **FakeNet** mode, decoded **PowerShell script blocks (event 4104)**, and a VirtualBox backend.
-*   **Link Analysis:** URLs are opened in Edge **inside** the sandbox, never on the host; the redirect chain, a VirusTotal URL report, and every downloaded file (analyzed without running) feed the verdict.
-*   **Verdict, IOC Export & Diff:** Red / review / clean verdict with a **1–10 score** and evidence-backed **MITRE ATT&CK** tags; Markdown/HTML/JSON reports, **CSV** & **STIX 2.1 Bundles**, official vs. suspect build diffing (`Run Comparison`), Download Folder watching, Desktop notifications, and an Explorer context menu.
-*   **Local-Only Security & CI:** Binds strictly to `127.0.0.1` with startup API token auth (`X-SafeBox-Token` / `HttpOnly` cookie), `Origin` / `Sec-Fetch-Site` checks, strict CSP (`script-src 'self'`), and a 250-test Windows CI suite.
+*   **Hardened Windows Sandbox & Attribution:** Read-only mounts (`vGPU`/clipboard/audio/printer/camera disabled) with an internal LAN-blocking firewall checked every 5 s, scoped UIA auto-clicks or a hands-on install mode (installers left waiting on a page are flagged "setup not finished" instead of passing as clean), honeyfiles, `pktmon` capture (`.pcapng`), and `tshark`-correlated process-to-network attribution. Optional **mitmproxy HTTPS decryption**, an offline **FakeNet** mode, decoded **PowerShell script blocks (event 4104)**, and a VirtualBox backend.
+*   **Link Analysis:** URLs are opened in Edge **inside** the sandbox, never on the host; the redirect chain, a VirusTotal URL report, and every downloaded file feed the verdict; downloads are analyzed without running, or optionally run in the sandbox with installer buttons clicked only in that program's windows.
+*   **Verdict, IOC Export & Diff:** Red / review / clean verdict with a **1–10 score**, evidence-backed **MITRE ATT&CK** tags, seven **composite behavior rules** (stealer chain, download-and-execute, dropped autostart, ransomware pattern …) and a **process tree**; Markdown/HTML/JSON reports, **CSV** & **STIX 2.1 Bundles**, official vs. suspect build diffing (`Run Comparison`), Download Folder watching, Desktop notifications, and an Explorer context menu.
+*   **Local-Only Security & CI:** Binds strictly to `127.0.0.1` with startup API token auth (`X-SafeBox-Token` / `HttpOnly` cookie), `Origin` / `Sec-Fetch-Site` checks, strict CSP (`script-src 'self'`), and a 300-test Windows CI suite.
 
 ```mermaid
 flowchart TB
@@ -170,7 +170,7 @@ flowchart TB
         direction LR
         A[File / Archive] --> B[7-Zip + NSIS/MSI/CAB unpack]
         B --> C[SHA-256 & Authenticode]
-        C --> D[PE Heuristics, YARA & CAPE config]
+        C --> D[PE Heuristics, YARA, capa/FLOSS & CAPE config]
         D --> E[VT v3 / MalwareBazaar / Hybrid Analysis]
     end
     subgraph S2 ["Dynamic & Triage — disposable VM (opt-in)"]
